@@ -1,0 +1,67 @@
+name: AI Token Depot Translate
+description: Translate new or changed i18n strings with placeholders checked, and open or update a pull request with the translated files.
+branding:
+  icon: globe
+  color: blue
+inputs:
+  api-token:
+    description: Account API token from https://translate.aitokendepot.com/account/tokens
+    required: true
+  config-path:
+    description: Path to aitd-translate.json
+    required: false
+    default: aitd-translate.json
+  max-cost:
+    description: Maximum job cost in USD. The job is not started if the quote is higher.
+    required: false
+    default: ""
+  api-url:
+    description: Translate API origin
+    required: false
+    default: https://translate.aitokendepot.com
+runs:
+  using: composite
+  steps:
+    - name: Install CLI dependencies
+      shell: bash
+      run: |
+        if [ -f "${{ github.action_path }}/package-lock.json" ]; then
+          npm ci --omit=dev --ignore-scripts --prefix "${{ github.action_path }}"
+        else
+          npm install --omit=dev --ignore-scripts --prefix "${{ github.action_path }}"
+        fi
+    - name: Translate changed strings
+      shell: bash
+      env:
+        AITD_API_TOKEN: ${{ inputs.api-token }}
+        AITD_API_URL: ${{ inputs.api-url }}
+        AITD_CONFIG: ${{ inputs.config-path }}
+        AITD_MAX_COST: ${{ inputs.max-cost }}
+      run: |
+        ARGS=(push --config "$AITD_CONFIG")
+        if [ -n "$AITD_MAX_COST" ]; then
+          ARGS+=(--max-cost "$AITD_MAX_COST")
+        fi
+        node "${{ github.action_path }}/bin/aitd-translate.mjs" "${ARGS[@]}"
+    - name: Open or update translation pull request
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        git add -A -- . ':(exclude).aitd-translate-state.json'
+        if git diff --cached --quiet; then
+          echo "No translated files changed."
+          exit 0
+        fi
+        git config user.name "aitd-translate"
+        git config user.email "translate@aitokendepot.com"
+        BASE="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+        BRANCH="aitd-translate/${BASE//\//-}"
+        git checkout -B "$BRANCH"
+        git commit -m "Update translations from AI Token Depot Translate"
+        git push --force origin "HEAD:refs/heads/$BRANCH"
+        if gh pr view "$BRANCH" >/dev/null 2>&1; then
+          gh pr edit "$BRANCH" --title "Update translations" --body "Automated translations from AI Token Depot Translate."
+        else
+          gh pr create --title "Update translations" --body "Automated translations from AI Token Depot Translate." --head "$BRANCH"
+        fi

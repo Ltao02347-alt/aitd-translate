@@ -1,0 +1,38 @@
+{
+  "name": "aitd-translate",
+  "version": "0.1.0",
+  "description": "Translate i18n string files with placeholders checked. CLI for translate.aitokendepot.com",
+  "license": "MIT",
+  "author": "Kyoden Co., Ltd.",
+  "homepage": "https://translate.aitokendepot.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ltao02347-alt/aitd-translate.git"
+  },
+  "type": "module",
+  "bin": {
+    "aitd-translate": "./bin/aitd-translate.mjs"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "action.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test test/*.test.mjs",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "typescript": "^7.1.2"
+  }
+}
